@@ -17,6 +17,9 @@
 ========================================= */
 
 import { getEquipment } from "./api.js";
+import { setupCeilingLayout } from "./ceiling-layout.js";
+
+const ceilingLayout = setupCeilingLayout(document.getElementById("ceilingLayout"));
 
 
 /* =========================================
@@ -508,11 +511,11 @@ function renderEquipmentDetails(item) {
         { label: t.weight, value: displayValue(item.weight_kg, " kg") },
         { label: t.efficiency, value: displayValue(item.max_efficiency_pct, "%") },
         { label: t.verifiedDate, value: item.verified_date },
-        { label: t.notes, value: item.notes }
+        { label: t.notes, value: item.notes, fullWidth: true }
     ];
 
     const specificationHTML = specifications.map(spec => `
-        <div class="spec-item">
+        <div class="spec-item${spec.fullWidth ? " spec-item--notes" : ""}">
             <span>${escapeHTML(spec.label)}</span>
             <strong>${escapeHTML(displayValue(spec.value))}</strong>
         </div>
@@ -694,6 +697,7 @@ function updateCalculateButtonState() {
 
 function clearCalculationAndRefresh() {
     lastCalculation = null;
+    ceilingLayout.update();
     setResultPlaceholder();
     updateCalculateButtonState();
     setPrerequisiteMessage();
@@ -742,6 +746,7 @@ function calculatePerformance() {
         ? null
         : totalPowerW / 1000;
 
+    const needsNewLayout = lastCalculation === null;
     lastCalculation = {
         roomVolume,
         requiredAirflow,
@@ -754,6 +759,8 @@ function calculatePerformance() {
         totalPowerW,
         totalPowerKW
     };
+
+    if (needsNewLayout) ceilingLayout.update(room, selectedEquipment, quantity);
 
     calculationMessageMode = "calculated";
     renderCalculationResults();
@@ -768,6 +775,7 @@ function calculatePerformance() {
 
 function applyLanguage() {
     const t = getTranslation();
+    ceilingLayout.setLanguage(currentLanguage);
 
     const selectedManufacturer = elements.manufacturerSelect.value;
     const selectedModelID = elements.modelSelect.value;
